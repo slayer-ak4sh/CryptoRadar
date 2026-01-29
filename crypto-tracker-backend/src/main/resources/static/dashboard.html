@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Crypto Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .user-info { display: flex; align-items: center; gap: 1rem; }
+        .logout-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        .welcome { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 2rem; text-align: center; }
+        .crypto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+        .crypto-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .crypto-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .crypto-name { font-weight: bold; font-size: 1.1rem; }
+        .crypto-symbol { color: #666; text-transform: uppercase; }
+        .crypto-price { font-size: 1.5rem; font-weight: bold; color: #333; }
+        .crypto-change { font-size: 0.9rem; padding: 4px 8px; border-radius: 4px; }
+        .positive { background: #d4edda; color: #155724; }
+        .negative { background: #f8d7da; color: #721c24; }
+        .loading { text-align: center; padding: 2rem; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 Crypto Tracker</h1>
+        <div class="user-info">
+            <span>Welcome, <span id="username"></span>!</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="welcome">
+            <h2>Your Crypto Dashboard</h2>
+            <p>Real-time cryptocurrency prices and market data</p>
+        </div>
+
+        <div class="loading" id="loading">
+            <p>Loading cryptocurrency data...</p>
+        </div>
+
+        <div class="crypto-grid" id="cryptoGrid" style="display: none;">
+            <!-- Crypto cards will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        // Check if user is logged in
+        const user = JSON.parse(localStorage.getItem('user') || 'null');
+        if (!user) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('username').textContent = user.username;
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+
+        // Fetch and display crypto data
+        async function loadCryptoData() {
+            try {
+                const response = await fetch('/api/crypto/prices');
+                const data = await response.json();
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('cryptoGrid').style.display = 'grid';
+                
+                displayCryptoData(data);
+            } catch (error) {
+                console.error('Error loading crypto data:', error);
+                document.getElementById('loading').innerHTML = '<p>Error loading data. Please refresh the page.</p>';
+            }
+        }
+
+        function displayCryptoData(cryptos) {
+            const grid = document.getElementById('cryptoGrid');
+            grid.innerHTML = '';
+            
+            cryptos.forEach(crypto => {
+                const changeClass = crypto.price_change_percentage_24h >= 0 ? 'positive' : 'negative';
+                const changeSymbol = crypto.price_change_percentage_24h >= 0 ? '+' : '';
+                
+                const card = document.createElement('div');
+                card.className = 'crypto-card';
+                card.innerHTML = `
+                    <div class="crypto-header">
+                        <div>
+                            <div class="crypto-name">${crypto.name}</div>
+                            <div class="crypto-symbol">${crypto.symbol}</div>
+                        </div>
+                        <img src="${crypto.image}" alt="${crypto.name}" width="32" height="32">
+                    </div>
+                    <div class="crypto-price">$${crypto.current_price.toLocaleString()}</div>
+                    <div class="crypto-change ${changeClass}">
+                        ${changeSymbol}${crypto.price_change_percentage_24h.toFixed(2)}%
+                    </div>
+                    <div style="margin-top: 1rem; font-size: 0.9rem; color: #666;">
+                        <div>Market Cap: $${crypto.market_cap.toLocaleString()}</div>
+                        <div>Volume: $${crypto.total_volume.toLocaleString()}</div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Load data on page load
+        loadCryptoData();
+
+        // Auto-refresh every 30 seconds
+        setInterval(loadCryptoData, 30000);
+    </script>
+</body>
+</html>
